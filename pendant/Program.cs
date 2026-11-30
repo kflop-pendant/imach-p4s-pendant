@@ -65,6 +65,11 @@ namespace iMachKflop
             bool btnMap = args != null && args.Length > 0 &&
                           (args[0] == "--btnmap" || args[0] == "-b");
 
+            // "--supervised <logdir>": started by run-pendant.ps1 in its own console
+            // window -- log to <logdir>, show the settings, then minimize to the taskbar.
+            int sup = args == null ? -1 : Array.IndexOf(args, "--supervised");
+            if (sup >= 0 && sup + 1 < args.Length) ConsoleWindow.SetUpSupervised(args[sup + 1]);
+
             // One Ctrl+C handler: stop waiting and stop the active bridge (if any).
             Console.CancelKeyPress += (s, e) =>
             {

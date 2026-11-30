@@ -1,6 +1,7 @@
 <#
   bridge-control.ps1  --  start / stop / restart the pendant bridge.
-    -Action Restart  (default) stop everything, then relaunch supervised (hidden)
+    -Action Restart  (default) stop everything, then relaunch supervised (no supervisor
+                     window; the bridge window shows the settings, then minimizes)
     -Action Stop     stop the supervisor and the bridge
     -Action Console  stop everything, then run the bridge in THIS window so you
                      can see the compile line and diagnostics (best for debugging)
@@ -54,9 +55,12 @@ switch ($Action) {
     }
     'Restart' {
         Stop-Bridge
-        Start-Process powershell.exe -WindowStyle Hidden -ArgumentList `
-            '-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$wrapper`"",'-Force'
-        Write-Host "Pendant bridge restarted (supervised, hidden)."
+        # conhost --headless: no window at all. "-WindowStyle Hidden" alone is ignored
+        # when Windows Terminal is the default console (Windows 11), which left an empty
+        # PowerShell window up for as long as the supervisor ran.
+        Start-Process (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList `
+            '--headless','powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$wrapper`"",'-Force'
+        Write-Host "Pendant bridge restarted (supervised; its window minimizes to the taskbar)."
     }
     'Console' {
         Stop-Bridge

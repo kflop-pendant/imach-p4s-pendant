@@ -36,8 +36,8 @@
   </Triggers>
   <Actions Context="Author">
     <Exec>
-      <Command>powershell.exe</Command>
-      <Arguments>-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "[repo]\pendant\autostart\run-pendant.ps1"</Arguments>
+      <Command>conhost.exe</Command>
+      <Arguments>--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[repo]\pendant\autostart\run-pendant.ps1"</Arguments>
     </Exec>
   </Actions>
 </Task>

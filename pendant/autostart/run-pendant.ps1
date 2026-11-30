@@ -23,8 +23,10 @@
   rather than silent, and never dies on an unexpected error.
 
   Log: %LOCALAPPDATA%\PendantBridge\run-pendant.log (rotated at ~1 MB).
-  The bridge runs hidden; its own output is in bridge.log, and every finished run is
-  appended to bridge-history.log (with any error text) so exit reasons survive a relaunch.
+  This supervisor runs with no window (the task starts it under "conhost --headless").
+  The bridge gets its own window: it shows the pendant settings, then minimizes to the
+  taskbar. Its output is also in bridge.log, and every finished run is appended to
+  bridge-history.log (with any error text) so exit reasons survive a relaunch.
 
   To stop it (e.g. during development):  bridge-control.ps1 -Action Stop
   (or the Bridge Stop icon). It asks the bridge to exit cleanly and waits for it.
@@ -107,18 +109,21 @@ while ($true) {
             Write-Log 'No iMachKflop.exe found under C:\KMotion*\KMotion\Release64 -- is KMotion installed / the bridge deployed?'
         }
         else {
-            # Hidden: no console window popping up (most of the time nobody needs it,
-            # and users without a pendant shouldn't see it at all). Its output -- the
-            # pendant.conf summary, connect / init / pendant events -- goes to
-            # bridge.log instead; when a run ends, its output (and any error text) is
-            # appended to bridge-history.log with the time and exit, so the reason a
-            # bridge exited survives the relaunch. (The old move-to-bridge.prev.log
+            # Its own window (2026-11-26): the bridge shows the pendant.conf summary, then
+            # minimizes itself to the taskbar ("Pendant bridge"), where you can reopen it.
+            # conhost.exe gives a classic console window that can minimize itself and
+            # lose its Close button; Windows Terminal, the default on Windows 11, would
+            # do neither. With --supervised the bridge also writes its output to
+            # bridge.log / bridge.err.log; when a run ends, that output (and any error
+            # text) is appended to bridge-history.log with the time and exit, so the
+            # reason a bridge exited survives the relaunch. (The old move-to-bridge.prev.log
             # failed silently while the file was still held, so each relaunch wiped the
-            # last run's log -- 2026-10-29.) To watch live: bridge-control.ps1 -Action Console.
+            # last run's log -- 2026-10-29.) We wait on conhost, which exits with the bridge.
             $bridgeLog = Join-Path $LogDir 'bridge.log'
             $bridgeErr = Join-Path $LogDir 'bridge.err.log'
-            $proc = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru `
-                        -WindowStyle Hidden -RedirectStandardOutput $bridgeLog -RedirectStandardError $bridgeErr
+            $conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
+            $proc = Start-Process -FilePath $conhost -WorkingDirectory $exe.DirectoryName -PassThru `
+                        -ArgumentList "`"$($exe.FullName)`" --supervised `"$LogDir`""
             if (-not $proc) { throw 'Start-Process returned no process object' }
 
             Write-Log "Started $($exe.FullName) (pid $($proc.Id))."

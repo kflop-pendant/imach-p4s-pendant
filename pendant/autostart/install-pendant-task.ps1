@@ -1,7 +1,7 @@
 <#
   install-pendant-task.ps1
   Registers the "PendantBridge" scheduled task: at logon, run run-pendant.ps1
-  (hidden window), which keeps the pendant bridge alive and relaunches it on
+  (no window), which keeps the pendant bridge alive and relaunches it on
   exit. Also exports the task definition to PendantBridge.task.xml (next to this
   script) so the setup is version-controlled in the repo.
 
@@ -17,8 +17,11 @@ if (-not (Test-Path -LiteralPath $wrapper)) {
     return
 }
 
-$action = New-ScheduledTaskAction -Execute "powershell.exe" `
-    -Argument ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"{0}`"" -f $wrapper)
+# conhost --headless: the supervisor gets no window. "powershell -WindowStyle Hidden"
+# is ignored when Windows Terminal is the default console (Windows 11) and left an
+# empty PowerShell window up. The bridge opens its own window (see run-pendant.ps1).
+$action = New-ScheduledTaskAction -Execute "conhost.exe" `
+    -Argument ("--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"{0}`"" -f $wrapper)
 
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 
